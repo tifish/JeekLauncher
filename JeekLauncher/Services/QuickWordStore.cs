@@ -265,7 +265,7 @@ public sealed class QuickWordStore
                 Entries = sortedEntries,
             };
 
-            string json = JsonSettingsFile.Serialize(shard);
+            string json = JsonSettingsFile.Serialize(shard, LauncherJsonContext.Default.QuickWordShard);
 
             WriteAllTextAtomicWithRetry(shardPath, json);
             if (string.Equals(shardPath, Storage.QuickWordsPath, StringComparison.OrdinalIgnoreCase))
@@ -415,7 +415,7 @@ public sealed class QuickWordStore
 
         try
         {
-            var legacy = JsonSerializer.Deserialize<LegacyQuickWordsFile>(text, JsonSettingsFile.JsonOptions);
+            var legacy = JsonSerializer.Deserialize(text, LauncherJsonContext.Default.LegacyQuickWordsFile);
             if (legacy?.Words is null)
                 return false;
 
@@ -452,7 +452,7 @@ public sealed class QuickWordStore
 
             if (root.TryGetProperty("Entries", out _))
             {
-                var shard = JsonSerializer.Deserialize<QuickWordShard>(text, JsonSettingsFile.JsonOptions);
+                var shard = JsonSerializer.Deserialize(text, LauncherJsonContext.Default.QuickWordShard);
                 if (shard?.Entries is null)
                     return false;
 
@@ -476,7 +476,7 @@ public sealed class QuickWordStore
             // Forgiving fallback: if someone copied a legacy { "Words": { ... } } file into QuickWords/.
             if (root.TryGetProperty("Words", out _))
             {
-                var legacy = JsonSerializer.Deserialize<LegacyQuickWordsFile>(text, JsonSettingsFile.JsonOptions);
+                var legacy = JsonSerializer.Deserialize(text, LauncherJsonContext.Default.LegacyQuickWordsFile);
                 if (legacy?.Words is null)
                     return false;
 
@@ -664,13 +664,13 @@ public sealed class QuickWordStore
         Deleted = source.Deleted,
     };
 
-    private sealed class QuickWordShard
+    internal sealed class QuickWordShard
     {
         public string Machine { get; set; } = "";
         public Dictionary<string, QuickWordEntry> Entries { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed class LegacyQuickWordsFile
+    internal sealed class LegacyQuickWordsFile
     {
         public Dictionary<string, string> Words { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }

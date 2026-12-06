@@ -42,4 +42,6 @@ public sealed class AppEntry
 
     /// <summary>Second line shown under the name in the result list.</summary>
     public string Subtitle => Target ?? Aumid ?? Path;
+
+    public override string ToString() => Name;
 }

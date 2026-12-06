@@ -20,42 +20,16 @@ namespace JeekLauncher.Services;
 
 /// <summary>
 /// App-specific configuration over the generic <see cref="McpHost"/> in JeekTools:
-/// object-graph roots (App/Desktop/Launcher/LauncherVm), '#Name' visual-tree lookup, the
-/// Avalonia tools, and the launcher probes. Compiled into every configuration so Debug and
-/// Release behave identically, but the listener only starts in Debug builds.
+/// unified AOT-safe MCP surface providing Avalonia inspection tools and launcher probes
+/// identically in both Debug and Release builds.
 ///
 /// <para>Agents reach it through the fixed per-user <c>JeekLauncherMcp.exe</c> — via the
-/// repo-root <c>JeekLauncherDebugMcp.cmd</c>, which passes <c>--surface debug --app</c> this
-/// worktree's exe — and that adapter forwards stdio to this instance's named pipe. The pipe
-/// name carries the worktree's instance id, so parallel Debug builds never answer for each
-/// other and there is no port to collide over. Agents must not launch
-/// <c>bin\Runtime\JeekLauncherMcp.exe</c> directly: that path is build output (installed to the fixed
-/// path on startup) and holding it open would fail the next build.</para>
+/// repo-root <c>JeekLauncherDebugMcp.cmd</c> for Debug worktrees, or directly for Release —
+/// and that adapter forwards stdio to this instance's named pipe.</para>
 /// </summary>
 internal static class DebugMcpServer
 {
     private static readonly ILogger Log = LogManager.CreateLogger(nameof(DebugMcpServer));
-
-    // A runtime gate rather than #if DEBUG around the whole file: the code compiles in
-    // every configuration, only Debug builds actually listen.
-    private static readonly bool ListeningEnabled =
-#if DEBUG
-        true;
-#else
-        false;
-#endif
-
-    private static readonly JsonSerializerOptions PrettyOptions = new() { WriteIndented = true };
-
-    private static readonly ObjectGraph Graph = new(new ObjectGraphOptions
-    {
-        ResolveRoot = ResolveRoot,
-        RootNamesHelp = "App, Desktop, Launcher, LauncherVm",
-        FindNamedChild = (target, name) => target is Visual visual
-            ? FindDescendantByName(visual, name)
-            : throw new InvalidOperationException(
-                $"'#{name}' requires a Visual; {target.GetType().Name} is not one."),
-    });
 
     private static readonly McpHost Host = CreateHost();
 
@@ -75,11 +49,10 @@ internal static class DebugMcpServer
     {
         var host = new McpHost(new McpHostOptions
         {
-            ServerName = "jeek-launcher-debug",
-            ServerTitle = "JeekLauncher Debug Server",
-            Graph = Graph,
+            ServerName = "jeek-launcher",
+            ServerTitle = "JeekLauncher MCP Server",
             GetVersion = () => $"{AutoUpdateService.GetLocalCommitCount()}",
-            Enabled = ListeningEnabled,
+            Enabled = true,
             // Named pipe only: no port to collide over between worktree instances.
             PipeName = DebugInstanceContext.DebugMcpPipeName,
             DefaultPort = 0,
@@ -124,17 +97,48 @@ internal static class DebugMcpServer
         Application.Current as App
         ?? throw new InvalidOperationException("Application.Current is not the JeekLauncher App.");
 
-    private static object ResolveRoot(string name) => name switch
+    private static Visual ResolveVisualRoot(string path)
     {
-        "App" => Application.Current
-                 ?? throw new InvalidOperationException("Application.Current is null."),
-        "Desktop" => Desktop
-                     ?? throw new InvalidOperationException("No desktop lifetime."),
-        "Launcher" => CurrentApp.DebugWindow,
-        "LauncherVm" => CurrentApp.DebugViewModel,
-        _ => throw new InvalidOperationException(
-            $"Unknown root '{name}'. Available roots: App, Desktop, Launcher, LauncherVm."),
-    };
+        var trimmed = path.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Equals("Launcher", StringComparison.OrdinalIgnoreCase))
+            return CurrentApp.DebugWindow;
+
+        string? controlName = null;
+        string rootName = trimmed;
+        int hashIndex = trimmed.IndexOf('#');
+        if (hashIndex >= 0)
+        {
+            rootName = trimmed[..hashIndex].TrimEnd('.');
+            controlName = trimmed[(hashIndex + 1)..].Trim();
+        }
+
+        Visual root;
+        if (string.IsNullOrEmpty(rootName) || rootName.Equals("Launcher", StringComparison.OrdinalIgnoreCase)
+            || rootName.Equals("LauncherWindow", StringComparison.OrdinalIgnoreCase))
+        {
+            root = CurrentApp.DebugWindow;
+        }
+        else if (Desktop is { } desktop)
+        {
+            root = desktop.Windows.FirstOrDefault(w =>
+                       w.GetType().Name.Equals(rootName, StringComparison.OrdinalIgnoreCase)
+                       || (w.Title?.Equals(rootName, StringComparison.OrdinalIgnoreCase) ?? false))
+                   ?? throw new InvalidOperationException(
+                       $"Unknown visual root '{rootName}'. Use Launcher or an open window name.");
+        }
+        else
+        {
+            throw new InvalidOperationException($"Unknown visual root '{rootName}'.");
+        }
+
+        if (!string.IsNullOrEmpty(controlName))
+        {
+            return FindDescendantByName(root, controlName)
+                   ?? throw new InvalidOperationException($"Control '#{controlName}' not found under '{rootName}'.");
+        }
+
+        return root;
+    }
 
     private static Visual? FindDescendantByName(Visual root, string name)
     {
@@ -188,11 +192,11 @@ internal static class DebugMcpServer
             };
             SharedDataFile.WriteAllTextAtomic(
                 DebugInstanceContext.DiscoveryPath,
-                JsonSerializer.Serialize(discovery, PrettyOptions));
+                JsonSerializer.Serialize(discovery, LauncherJsonContext.Default.DebugMcpDiscovery));
         }
         catch (Exception ex)
         {
-            Log.ZLogWarning(ex, $"Could not write Debug MCP discovery file");
+            Log.ZLogWarning(ex, $"Could not write MCP discovery file");
         }
     }
 
@@ -203,7 +207,8 @@ internal static class DebugMcpServer
             var path = DebugInstanceContext.DiscoveryPath;
             if (!File.Exists(path))
                 return;
-            var discovery = JsonSerializer.Deserialize<DebugMcpDiscovery>(File.ReadAllText(path));
+            var discovery = JsonSerializer.Deserialize(
+                File.ReadAllText(path), LauncherJsonContext.Default.DebugMcpDiscovery);
             if (discovery?.ProcessId == Environment.ProcessId)
                 File.Delete(path);
         }
@@ -222,7 +227,7 @@ internal static class DebugMcpServer
         var sb = new StringBuilder();
         var instance = DebugInstanceContext.Info;
         sb.AppendLine(
-            $"JeekLauncher debug MCP server on \\\\.\\pipe\\{Host.PipeName} "
+            $"JeekLauncher MCP server on \\\\.\\pipe\\{Host.PipeName} "
             + $"(build {AutoUpdateService.GetLocalCommitCount()}).");
         sb.AppendLine($"InstanceId: {instance.InstanceId}");
         sb.AppendLine($"InstanceLabel: {instance.InstanceLabel}");
@@ -237,14 +242,6 @@ internal static class DebugMcpServer
         sb.AppendLine("The launcher lives in the tray and its window is hidden until summoned by the");
         sb.AppendLine("global hotkey. An agent cannot press that hotkey — use show_launcher instead.");
         sb.AppendLine("To check search behavior without any UI at all, use search_probe.");
-        sb.AppendLine();
-        sb.AppendLine("Roots for object paths:");
-        sb.AppendLine("- App: the Avalonia Application (this App instance)");
-        sb.AppendLine("- Desktop: the IClassicDesktopStyleApplicationLifetime (Windows list, Shutdown, ...)");
-        sb.AppendLine("- Launcher: the LauncherWindow (search box, results list)");
-        sb.AppendLine("- LauncherVm: the LauncherViewModel (Query, Results, SelectedIndex, StatusText)");
-        sb.AppendLine();
-        sb.AppendLine(DebugMcpContract.PathHelp);
         sb.AppendLine();
 
         if (Desktop is not { } desktop)
@@ -279,8 +276,7 @@ internal static class DebugMcpServer
 
         var text = await OnUiAsync(() =>
         {
-            if (Graph.Resolve(path) is not Visual root)
-                throw new InvalidOperationException($"'{path}' is not a Visual.");
+            var root = ResolveVisualRoot(path);
 
             var sb = new StringBuilder();
             var count = 0;
@@ -323,10 +319,10 @@ internal static class DebugMcpServer
         switch (visual)
         {
             case TextBlock { Text.Length: > 0 } textBlock:
-                sb.Append($" Text=\"{ObjectGraph.Truncate(textBlock.Text, 80)}\"");
+                sb.Append($" Text=\"{McpHost.Truncate(textBlock.Text, 80)}\"");
                 break;
             case TextBox { Text.Length: > 0 } textBox:
-                sb.Append($" Text=\"{ObjectGraph.Truncate(textBox.Text, 80)}\"");
+                sb.Append($" Text=\"{McpHost.Truncate(textBox.Text, 80)}\"");
                 break;
         }
 

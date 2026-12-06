@@ -23,11 +23,10 @@ Agents talk to a running instance over a Windows named pipe, never a TCP port â€
 
 - **Stable adapter path.** Agents launch this worktree's root `JeekLauncherDebugMcp.cmd`, which runs the fixed per-user `%LocalAppData%\JeekLauncher\Mcp\JeekLauncherMcp.exe`. Never launch `bin\Runtime\JeekLauncherMcp.exe` directly: that file is build output which the app copies to the fixed path on startup, and an agent holding it open makes the next build fail. The install deliberately happens at app startup, not during the build.
 - **Debug routing.** `JeekLauncherDebugMcp.cmd` passes `--surface debug --app <this worktree\bin\JeekLauncher.exe>`. The adapter derives the worktree instance id from that app directory (or reads the HKCU registration), so parallel Debug worktrees never answer for each other. It reconnects on its own when the app restarts, so an app rebuild does not end the agent session.
-- **Debug builds only.** The host is compiled into every configuration but only listens under `#if DEBUG`. If tools report the app as unreachable, check that `bin\JeekLauncher.exe` is a Debug build and is running.
+- **Unified MCP surface.** Both Debug and Release builds expose the exact same AOT-safe MCP tool set and ship `JeekLauncherMcp.exe`. Debug worktrees scope their pipe name by executable directory so parallel instances never answer for each other; Release uses the bare `JeekLauncher.Mcp` pipe name.
 - **Register a tool in two places.** The handler goes in `DebugMcpServer` (`AddTool`), the schema in `DebugMcpContract` (`BuildToolList`). A tool missing from the contract is invisible to clients even though its handler works.
 - **The launcher window is hidden.** It lives in the tray and is summoned by a global hotkey an agent cannot press. Use `show_launcher` / `hide_launcher` to drive it, and `search_probe` to check ranking with no UI at all.
 - Tool work that touches UI state runs on the UI thread through the host's invoker (`OnUiAsync`).
-- A **product** MCP surface (the app's features exposed to an end user's agent) is not implemented. If one is added it must be a separate endpoint with its own pipe name and its own tool registry â€” the debug `invoke` tool can call anything in the process, so the two must never be merged.
 
 ## Layout
 

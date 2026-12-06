@@ -107,8 +107,8 @@ JsonNode OfflineResponse(string? method, JsonNode? id, string reason) => method 
         {
             ["type"] = "text",
             ["text"] = $"JeekLauncher is not reachable on {options.DescribePipes()}. "
-                       + "Build and start the Debug build (the Debug MCP only listens in Debug builds), "
-                       + $"then retry. Details: {reason}",
+                       + "Start JeekLauncher and retry. "
+                       + $"Details: {reason}",
         }),
         ["isError"] = true,
     }),
@@ -141,14 +141,14 @@ internal sealed record AdapterOptions(
     bool AutoLaunch,
     string AppPath)
 {
-    public string ServerName => "jeek-launcher-debug";
+    public string ServerName => "jeek-launcher";
 
     public string DescribePipes() =>
         string.Join(" or ", PipeNames.Select(name => $@"\\.\pipe\{name}"));
 
     public static AdapterOptions Parse(string[] args)
     {
-        var surface = "debug";
+        var surface = "default";
         string? pipe = null;
         string? instance = null;
         string? appPath = null;
@@ -230,9 +230,7 @@ internal sealed record AdapterOptions(
         }
         else if (registered is not null)
         {
-            var registeredPipe = surface.Equals("debug", StringComparison.OrdinalIgnoreCase)
-                ? registered.DebugPipeName
-                : "";
+            var registeredPipe = registered.DebugPipeName;
             pipes =
             [
                 registeredPipe.Length > 0

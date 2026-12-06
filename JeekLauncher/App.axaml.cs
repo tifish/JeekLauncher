@@ -770,7 +770,6 @@ public partial class App : Application
     /// </summary>
     private void SetUpDebugMcp(IClassicDesktopStyleApplicationLifetime desktop)
     {
-#if DEBUG
         try
         {
             McpAdapterRegistration.RegisterCurrentInstance();
@@ -779,7 +778,6 @@ public partial class App : Application
         {
             Log.ZLogWarning($"Could not register the MCP adapter: {ex.Message}");
         }
-#endif
 
         try
         {
@@ -788,7 +786,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.ZLogWarning($"Could not start the Debug MCP server: {ex.Message}");
+            Log.ZLogWarning($"Could not start the MCP server: {ex.Message}");
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
 using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Platform;
@@ -13,7 +14,7 @@ namespace JeekLauncher.Services;
 /// (no System.Drawing or PNG round-tripping).
 /// </summary>
 [SupportedOSPlatform("windows")]
-internal static class IconLoader
+internal static partial class IconLoader
 {
     private const uint ShgfiIcon = 0x000000100;
     private const uint ShgfiLargeIcon = 0x000000000;
@@ -65,29 +66,27 @@ internal static class IconLoader
         catch { return 0; }
     }
 
+    private static readonly StrategyBasedComWrappers ComWrappers = new();
+    private static readonly Guid IidShellItemImageFactory = new("bcc18b79-ba16-442f-80c4-8a59c30c463b");
+
     private static AvaloniaBitmap? LoadShellIconCore(string parsingName, int size)
     {
         IntPtr hbitmap = IntPtr.Zero;
+        IntPtr unk = IntPtr.Zero;
         try
         {
-            var iid = typeof(IShellItemImageFactory).GUID;
-            if (SHCreateItemFromParsingName(parsingName, IntPtr.Zero, in iid, out var factory) != 0 || factory is null)
+            var iid = IidShellItemImageFactory;
+            if (SHCreateItemFromParsingName(parsingName, IntPtr.Zero, in iid, out unk) != 0 || unk == IntPtr.Zero)
                 return null;
 
-            try
+            var factory = (IShellItemImageFactory)ComWrappers.GetOrCreateObjectForComInstance(unk, CreateObjectFlags.None);
+            if (factory.GetImage(new SIZE { cx = size, cy = size }, SIIGBF.ResizeToFit, out hbitmap) != 0
+                || hbitmap == IntPtr.Zero)
             {
-                if (factory.GetImage(new SIZE { cx = size, cy = size }, SIIGBF.ResizeToFit, out hbitmap) != 0
-                    || hbitmap == IntPtr.Zero)
-                {
-                    return null;
-                }
+                return null;
+            }
 
-                return ConvertHBitmap(hbitmap);
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(factory);
-            }
+            return ConvertHBitmap(hbitmap);
         }
         catch
         {
@@ -95,6 +94,8 @@ internal static class IconLoader
         }
         finally
         {
+            if (unk != IntPtr.Zero)
+                Marshal.Release(unk);
             if (hbitmap != IntPtr.Zero)
                 DeleteObject(hbitmap);
         }
@@ -264,7 +265,7 @@ internal static class IconLoader
         return bitmap;
     }
 
-    private enum SIIGBF
+    internal enum SIIGBF
     {
         ResizeToFit = 0x00,
         BiggerSizeOk = 0x01,
@@ -272,7 +273,7 @@ internal static class IconLoader
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct SIZE
+    internal struct SIZE
     {
         public int cx;
         public int cy;
@@ -306,19 +307,17 @@ internal static class IconLoader
         public uint biClrImportant;
     }
 
-    [ComImport]
+    [GeneratedComInterface]
     [Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IShellItemImageFactory
+    internal partial interface IShellItemImageFactory
     {
         [PreserveSig]
         int GetImage(SIZE size, SIIGBF flags, out IntPtr phbm);
     }
 
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern int SHCreateItemFromParsingName(
-        string pszPath, IntPtr pbc, in Guid riid,
-        [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);
+    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SHCreateItemFromParsingName(
+        string pszPath, IntPtr pbc, in Guid riid, out IntPtr ppv);
 
     [DllImport("gdi32.dll")]
     private static extern int GetObject(IntPtr hgdiobj, int cbBuffer, out BITMAP lpvObject);

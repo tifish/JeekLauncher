@@ -24,7 +24,7 @@ public static class McpAdapterRegistration
         var registration = new McpRegisteredInstance(
             DebugInstanceContext.InstanceId,
             appPath,
-            DebugInstanceContext.IsDebugBuild ? DebugInstanceContext.DebugMcpPipeName : "",
+            DebugInstanceContext.DebugMcpPipeName,
             DebugInstanceContext.IsDebugBuild,
             DebugInstanceContext.WorkspaceRoot);
         McpAdapterRegistry.WriteInstance(registration);

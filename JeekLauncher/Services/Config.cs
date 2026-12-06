@@ -195,11 +195,12 @@ public sealed class AppSettings
 
     public static AppSettings Load(AppSettings? lastReadable = null)
     {
-        bool existed = JsonSettingsFile.TryLoad(Storage.SettingsPath, out AppSettings settings);
+        bool existed = JsonSettingsFile.TryLoad(
+            Storage.SettingsPath, LauncherJsonContext.Default.AppSettings, out AppSettings settings);
         if (!existed && lastReadable is not null && File.Exists(Storage.SettingsPath))
             return lastReadable;
         Normalize(settings);
-        settings._baseline = JsonSettingsFile.Clone(settings);
+        settings._baseline = JsonSettingsFile.Clone(settings, LauncherJsonContext.Default.AppSettings);
 
         // Write the defaults out on first run so the file is there to be found and edited.
         if (!existed && !File.Exists(Storage.SettingsPath))
@@ -213,11 +214,20 @@ public sealed class AppSettings
     public void Save(bool forceAllLocal = false)
     {
         if (JsonSettingsFile.TryMergeAndWrite(
-                Storage.SettingsPath, _baseline ?? new AppSettings(), this, Normalize, forceAllLocal, out var merged))
+                Storage.SettingsPath,
+                _baseline ?? new AppSettings(),
+                this,
+                Normalize,
+                forceAllLocal,
+                LauncherJsonContext.Default.AppSettings,
+                out var merged))
         {
-            Storage.MarkSelfWrite(ConfigChangeKind.Settings, Storage.SettingsPath, JsonSettingsFile.Serialize(merged));
+            Storage.MarkSelfWrite(
+                ConfigChangeKind.Settings,
+                Storage.SettingsPath,
+                JsonSettingsFile.Serialize(merged, LauncherJsonContext.Default.AppSettings));
             CopyFrom(merged);
-            _baseline = JsonSettingsFile.Clone(merged);
+            _baseline = JsonSettingsFile.Clone(merged, LauncherJsonContext.Default.AppSettings);
         }
     }
 
@@ -266,12 +276,13 @@ public sealed class LocalSettings
 
     public static LocalSettings Load()
     {
-        bool existed = JsonSettingsFile.TryLoad(Storage.LocalSettingsPath, out LocalSettings settings);
+        bool existed = JsonSettingsFile.TryLoad(
+            Storage.LocalSettingsPath, LauncherJsonContext.Default.LocalSettings, out LocalSettings settings);
         if (!existed)
             settings = LoadLegacy();
 
         Normalize(settings);
-        settings._baseline = JsonSettingsFile.Clone(settings);
+        settings._baseline = JsonSettingsFile.Clone(settings, LauncherJsonContext.Default.LocalSettings);
 
         // First run, or a migration from the old LocalSettings.json: persist right away so
         // the migrated values survive even if the user never opens the settings window.
@@ -339,10 +350,16 @@ public sealed class LocalSettings
     public void Save()
     {
         if (JsonSettingsFile.TryMergeAndWrite(
-                Storage.LocalSettingsPath, _baseline ?? new LocalSettings(), this, Normalize, false, out var merged))
+                Storage.LocalSettingsPath,
+                _baseline ?? new LocalSettings(),
+                this,
+                Normalize,
+                false,
+                LauncherJsonContext.Default.LocalSettings,
+                out var merged))
         {
             CopyFrom(merged);
-            _baseline = JsonSettingsFile.Clone(merged);
+            _baseline = JsonSettingsFile.Clone(merged, LauncherJsonContext.Default.LocalSettings);
             TryDeleteLegacyFile();
         }
     }
@@ -411,7 +428,7 @@ public sealed class UsageStore
 
     internal static UsageStore LoadFrom(string path)
     {
-        JsonSettingsFile.TryLoad(path, out UsageStore store);
+        JsonSettingsFile.TryLoad(path, LauncherJsonContext.Default.UsageStore, out UsageStore store);
         store.Counts = NormalizeCounts(store.Counts);
         return store;
     }
@@ -426,7 +443,7 @@ public sealed class UsageStore
         try
         {
             using var lease = SharedDataFile.Acquire(path);
-            if (JsonSettingsFile.TryLoad(path, out UsageStore disk))
+            if (JsonSettingsFile.TryLoad(path, LauncherJsonContext.Default.UsageStore, out UsageStore disk))
             {
                 var merged = NormalizeCounts(disk.Counts);
                 foreach (var (id, delta) in _pendingDeltas)
@@ -443,7 +460,9 @@ public sealed class UsageStore
                 return; // Keep pending launches for a retry after the file becomes readable.
             }
 
-            SharedDataFile.WriteAllTextAtomic(path, JsonSettingsFile.Serialize(this));
+            SharedDataFile.WriteAllTextAtomic(
+                path,
+                JsonSettingsFile.Serialize(this, LauncherJsonContext.Default.UsageStore));
             _pendingDeltas.Clear();
         }
         catch

@@ -34,8 +34,8 @@ public partial class QuickWordsWindow : Window
         };
 
         // Autocomplete picker over the scanned apps for adding a mapping manually.
+        // AppEntry.ToString() returns Name so AutoCompleteBox works without reflection bindings.
         AppBox.ItemsSource = _entriesProvider?.Invoke();
-        AppBox.ValueMemberBinding = new Binding(nameof(AppEntry.Name));
 
         AddButton.Click += OnAdd;
         RenameButton.Click += OnRename;

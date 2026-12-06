@@ -9,16 +9,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>Assets/jeek.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <OutDir>..\bin\Runtime\</OutDir>
+    <PublishAot Condition="'$(PublishAot)' == '' and '$(Configuration)' == 'Release'">true</PublishAot>
+    <OutDir Condition="'$(PublishAot)' != 'true'">..\bin\Runtime\</OutDir>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <CETCompat>false</CETCompat>
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishDir>$(OutDir)</PublishDir>
+    <PublishReadyToRun Condition="'$(PublishAot)' != 'true'">true</PublishReadyToRun>
+    <OptimizationPreference Condition="'$(PublishAot)' == 'true'">Size</OptimizationPreference>
+    <StripSymbols Condition="'$(PublishAot)' == 'true'">true</StripSymbols>
+    <PublishDir Condition="'$(PublishDir)' == '' and '$(PublishAot)' != 'true'">$(OutDir)</PublishDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,14 +34,15 @@
   </ItemGroup>
 
   <!--
-    Keep the app root clean (only JeekLauncher.exe alongside Runtime\, Data\, Scripts\, etc.):
-    all managed and native assemblies are built/published into Runtime\, and a standard .NET
-    AppHost is created in the parent directory pointing to Runtime/JeekLauncher.dll.
+    Keep the dev app root clean (only JeekLauncher.exe alongside Runtime\, Data\, Scripts\, etc.):
+    in non-AOT builds, all managed/native assemblies live in Runtime\, and a standard .NET AppHost
+    is created in the parent directory pointing to Runtime/JeekLauncher.dll.
+    Native AOT publishes JeekLauncher.exe directly to the app root.
   -->
   <Target Name="CreateNestedAppHostAfterBuild"
           AfterTargets="Build"
           DependsOnTargets="_GetAppHostPaths;_GetAppHostCreationConfiguration"
-          Condition="'$(DesignTimeBuild)' != 'true' and '$(_IsPublishing)' != 'true'">
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(_IsPublishing)' != 'true' and '$(PublishAot)' != 'true'">
     <PropertyGroup>
       <_NestedRuntimeDir>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(TargetDir)'))))</_NestedRuntimeDir>
       <_NestedAppRoot>$([System.IO.Path]::GetDirectoryName('$(_NestedRuntimeDir)'))</_NestedAppRoot>
@@ -63,7 +66,7 @@
   <Target Name="CreateNestedAppHostAfterPublish"
           AfterTargets="Publish"
           DependsOnTargets="_GetAppHostPaths;_GetAppHostCreationConfiguration"
-          Condition="'$(DesignTimeBuild)' != 'true'">
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(PublishAot)' != 'true'">
     <PropertyGroup>
       <_PublishFullDir>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(PublishDir)', '$(MSBuildProjectDirectory)'))))</_PublishFullDir>
       <_PublishLeafName>$([System.IO.Path]::GetFileName('$(_PublishFullDir)'))</_PublishLeafName>
@@ -97,20 +100,20 @@
   </Target>
 
   <!--
-    JeekLauncherMcp is the Debug MCP stdio adapter (no product MCP surface exists yet, so
-    Release builds skip it). Agents launch the fixed per-user copy under LocalAppData (via
-    the repo-root JeekLauncherDebugMcp.cmd); this publishes the side-by-side copy inside
-    Runtime\ that the app installs there on startup. Renaming the old file first lets Windows
-    replace an image an agent still has running, instead of failing the build.
+    JeekLauncherMcp is the unified stdio MCP adapter, shipped in both Debug and Release builds.
+    Renaming the old file first lets Windows replace an image an agent still has running.
   -->
   <Target Name="PublishJeekLauncherMcp" AfterTargets="CreateNestedAppHostAfterBuild;CreateNestedAppHostAfterPublish"
-          Condition="'$(Configuration)' == 'Debug' and '$(DesignTimeBuild)' != 'true' and ('$(_IsPublishing)' != 'true' or '$(_PublishRuntimeDir)' != '')">
+          Condition="'$(DesignTimeBuild)' != 'true' and ('$(_IsPublishing)' == 'true' or '$(PublishAot)' != 'true')">
     <PropertyGroup>
       <_JeekLauncherMcpTargetDir>$(OutDir)</_JeekLauncherMcpTargetDir>
+      <_JeekLauncherMcpTargetDir Condition="'$(_IsPublishing)' == 'true' and '$(PublishDir)' != ''">$(PublishDir)</_JeekLauncherMcpTargetDir>
       <_JeekLauncherMcpTargetDir Condition="'$(_PublishRuntimeDir)' != ''">$(_PublishRuntimeDir)</_JeekLauncherMcpTargetDir>
       <JeekLauncherMcpDir>$([System.IO.Path]::GetFullPath('$(_JeekLauncherMcpTargetDir)', '$(MSBuildProjectDirectory)'))</JeekLauncherMcpDir>
       <_McpUnlockExe>$([System.IO.Path]::Combine('$(JeekLauncherMcpDir)', 'JeekLauncherMcp.exe'))</_McpUnlockExe>
       <_McpUnlockStamp>$([System.DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff'))</_McpUnlockStamp>
+      <_McpPublishProps Condition="'$(PublishAot)' == 'true'">Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishAot=true;SelfContained=true;PublishSingleFile=false;PublishDir=$(JeekLauncherMcpDir)</_McpPublishProps>
+      <_McpPublishProps Condition="'$(PublishAot)' != 'true'">Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishAot=false;SelfContained=false;PublishSingleFile=true;PublishDir=$(JeekLauncherMcpDir)</_McpPublishProps>
     </PropertyGroup>
     <Exec
       Condition="Exists('$(_McpUnlockExe)')"
@@ -123,7 +126,7 @@
     <MSBuild
       Projects="..\Tools\JeekLauncherMcp\JeekLauncherMcp.csproj"
       Targets="Restore;Publish"
-      Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishSingleFile=true;PublishDir=$(JeekLauncherMcpDir)" />
+      Properties="$(_McpPublishProps)" />
   </Target>
 
   <ItemGroup>
