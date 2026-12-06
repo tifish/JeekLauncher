@@ -16,6 +16,7 @@ using JeekLauncher.Services;
 using JeekLauncher.ViewModels;
 using JeekLauncher.Views;
 using JeekTools;
+using JeekTools.Update;
 using Microsoft.Extensions.Logging;
 using ZLogger;
 
@@ -425,8 +426,11 @@ public partial class App : Application
         if (_tray is null)
             return;
 
+        var brand = AutoUpdateService.IsDevBuild && !string.IsNullOrEmpty(AutoUpdateService.BuildTimeText)
+            ? $"{Localizer.Get("AppName")} (dev {AutoUpdateService.BuildTimeText})"
+            : Localizer.Get("AppName");
         _tray.ToolTipText = _hotkeyFailedText is null
-            ? Localizer.Get("AppName")
+            ? brand
             : string.Format(Localizer.Get("HotkeyRegisterFailedTip"), _hotkeyFailedText);
 
         var menu = new NativeMenu();
@@ -605,6 +609,7 @@ public partial class App : Application
     /// <summary>Runs the optional startup check and (re)arms the periodic timer.</summary>
     private void SetUpUpdates()
     {
+        AutoUpdateService.CleanUp();
         if (_settings.CheckUpdateOnStartup && !AutoUpdateService.IsDevBuild)
         {
             _ = Task.Run(async () =>
@@ -663,15 +668,15 @@ public partial class App : Application
 
             // Download first, ask second. Progress goes to the tray tooltip — the launcher
             // has no status bar, and the window is hidden most of the time.
-            string? packageDir = AutoUpdateService.TryGetReusableStagedPackageDir();
-            if (packageDir is null)
+            string? stagedExe = AutoUpdateService.TryGetReusableStagedExe();
+            if (stagedExe is null)
             {
                 var progress = new Progress<UpdateDownloadProgress>(ShowDownloadProgress);
-                packageDir = await AutoUpdateService.DownloadAndStageAsync(progress).ConfigureAwait(false);
+                stagedExe = await AutoUpdateService.DownloadAndStageAsync(progress).ConfigureAwait(false);
                 await Dispatcher.UIThread.InvokeAsync(BuildTrayMenu); // clear the progress tooltip
             }
 
-            if (packageDir is null)
+            if (stagedExe is null)
             {
                 Log.ZLogWarning($"Update download failed: {AutoUpdateService.FailureReason}");
                 if (!silent)
@@ -695,14 +700,14 @@ public partial class App : Application
                 if (!install)
                     return; // package stays staged for the next check
 
-                // Flush everything before handing the install over: the script waits for
+                // Flush everything before handing the install over: the new exe waits for
                 // this process to exit and then replaces the program directory.
                 _settings.Save();
                 _local.Save();
                 _usage.Save();
                 _quickWords.Save();
 
-                if (AutoUpdateService.LaunchInstall(packageDir))
+                if (AutoUpdateService.LaunchInstall(stagedExe))
                     Shutdown();
             });
         }

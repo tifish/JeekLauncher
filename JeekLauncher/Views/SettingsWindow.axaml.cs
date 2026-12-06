@@ -118,8 +118,7 @@ public partial class SettingsWindow : Window
         ThemeBox.ItemsSource = new[] { Localizer.Get("FollowSystem"), Localizer.Get("ThemeLight"), Localizer.Get("ThemeDark") };
         ThemeBox.SelectedIndex = themeIndex >= 0 ? themeIndex : 0;
 
-        VersionText.Text = $"{Localizer.Get("Version")}: " +
-            (AutoUpdateService.IsDevBuild ? Localizer.Get("DevBuild") : AutoUpdateService.GetLocalCommitCount().ToString());
+        VersionText.Text = $"{Localizer.Get("Version")}: {AutoUpdateService.DisplayVersion}";
 
         UpdateIntervalBox.ItemsSource = new[]
         {

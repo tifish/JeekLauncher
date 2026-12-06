@@ -1,5 +1,7 @@
 using System.Threading;
 using Avalonia;
+using JeekLauncher.Services;
+using JeekTools.Update;
 
 namespace JeekLauncher;
 
@@ -11,6 +13,16 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (SelfUpdateApplier.TryHandleApplyUpdate(
+                args,
+                out var applyExitCode,
+                isPayloadFile: AutoUpdateService.IsUpdatePayloadFile,
+                targetExeName: "JeekLauncher.exe"))
+        {
+            Environment.ExitCode = applyExitCode;
+            return;
+        }
+
         if (args.Contains("--check-runtime"))
             return; // Installer probe: the apphost has resolved and loaded the runtime.
 

@@ -1,70 +1,109 @@
 name: Build and Release
 
 on:
-    push:
-        branches: ["main"]
-    pull_request:
-        branches: ["main"]
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
 
 permissions:
-    contents: write
+  contents: write
 
 concurrency:
-    group: build-and-release-${{ github.ref }}
-    cancel-in-progress: false
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    RELEASE_TAG: "latest_release"
-    PROJECT_NAME: "JeekLauncher"
+  PROJECT_NAME: "JeekLauncher"
+  PACKAGE_FILE: "JeekLauncher-win-x64.zip"
+  MANIFEST_FILE: "latest.json"
 
 jobs:
-    build_and_release:
-        runs-on: windows-latest
+  build_and_release:
+    runs-on: windows-latest
 
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v5
-              with:
-                  fetch-depth: 0
-                  submodules: recursive
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          submodules: recursive
 
-            - name: Setup .NET
-              uses: actions/setup-dotnet@v5
-              with:
-                  dotnet-version: 10.0.x
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
 
-            - name: Compute commit count
-              id: ver
-              shell: pwsh
-              run: |
-                  $count = (git rev-list --count HEAD).Trim()
-                  "count=$count" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-                  Set-Content -Path version.txt -Value $count -NoNewline -Encoding ascii
-                  Write-Host "commit count = $count"
+      - name: Compute version
+        shell: bash
+        run: |
+          count=$(git rev-list --count HEAD)
+          echo "VERSION=$count" >> "$GITHUB_ENV"
+          echo "DISPLAY_VERSION=v$count" >> "$GITHUB_ENV"
 
-            - name: Publish
-              run: dotnet publish JeekLauncher\JeekLauncher.csproj -c Release -r win-x64 --no-self-contained -p:PublishReadyToRun=true -p:PublishTrimmed=false -p:PublishSingleFile=false /p:Version=${{ steps.ver.outputs.count }}
+      - name: Publish
+        run: dotnet publish JeekLauncher\JeekLauncher.csproj -c Release -r win-x64 --no-self-contained -p:PublishReadyToRun=true -p:PublishTrimmed=false -p:PublishSingleFile=false -p:Version=${{ env.VERSION }}.0.0
 
-            - name: Zip files
-              shell: pwsh
-              run: |
-                  Get-ChildItem -Path bin -Filter *.pdb -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
-                  Get-ChildItem -Path bin -Filter Logs -Recurse -Directory -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
-                  Compress-Archive -Path bin\* -DestinationPath ${{ env.PROJECT_NAME }}.zip -Force
+      - name: Package
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path bin -Filter *.pdb -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
+          Get-ChildItem -Path bin -Filter Logs -Recurse -Directory -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          Compress-Archive -Path bin\* -DestinationPath $env:PACKAGE_FILE -Force
 
-            - name: Publish release
-              if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-              shell: pwsh
-              run: |
-                  git tag -f ${{ env.RELEASE_TAG }}
-                  git push -f origin refs/tags/${{ env.RELEASE_TAG }}
-                  gh release view ${{ env.RELEASE_TAG }} *> $null
-                  if ($LASTEXITCODE -eq 0) {
-                      gh release delete ${{ env.RELEASE_TAG }} -y
-                  }
-                  gh release create ${{ env.RELEASE_TAG }} `
-                      ${{ env.PROJECT_NAME }}.zip version.txt `
-                      --title ${{ env.RELEASE_TAG }} `
-                      --generate-notes `
-                      --latest
+      - name: Write manifest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          last=$(python JeekTools.NET/Update/scripts/write-update-manifest.py read-commit \
+            --url "https://github.com/tifish/JeekLauncher/releases/download/latest/latest.json" \
+            --url "https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/latest.json" || true)
+          if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null && [ "$last" != "${{ github.sha }}" ]; then
+            range="$last..HEAD"
+          else
+            range="-20"
+          fi
+          git log --no-merges --pretty='- %s' $range > release-notes.md
+          python JeekTools.NET/Update/scripts/write-update-manifest.py write \
+            --version "$VERSION" \
+            --display-version "$DISPLAY_VERSION" \
+            --tag latest \
+            --file "$PACKAGE_FILE" \
+            --notes-file release-notes.md \
+            --commit "${{ github.sha }}" \
+            --output "$MANIFEST_FILE"
+
+      - name: Publish GitHub release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: JeekLauncher 最新版
+          body: |
+            本发行版始终保留最新正式版本，不堆积历史版本。
+
+            - **Windows x64**：下载 `JeekLauncher-win-x64.zip` 解压运行 `JeekLauncher.exe`。
+            - **国内高速镜像（腾讯 CNB）**：<https://cnb.cool/tifish-dev/JeekLauncher/-/releases/tag/latest>
+          files: |
+            JeekLauncher-win-x64.zip
+            latest.json
+          fail_on_unmatched_files: true
+          make_latest: true
+
+      - name: Sync release to CNB
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          CNB_REPO: tifish-dev/JeekLauncher
+        run: |
+          python JeekTools.NET/Update/scripts/sync-cnb-release.py \
+            --skip-if-no-token \
+            --skip-metadata-if-exists \
+            --tag latest \
+            --name "JeekLauncher 最新版" \
+            --body "本发行版始终保留最新正式版本，不堆积历史版本。Windows 下载 JeekLauncher-win-x64.zip。" \
+            --make-latest true \
+            --file "JeekLauncher-win-x64.zip" \
+            --file "latest.json"

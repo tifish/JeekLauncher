@@ -553,12 +553,11 @@ internal static class DebugMcpServer
             sb.AppendLine();
             sb.AppendLine("--- paths ---");
             var languagesPath = Path.Combine(AppPaths.ProgramDir, "Data", "Languages.tab");
-            var updateScriptPath = Path.Combine(AppPaths.ProgramDir, "Scripts", "AutoUpdate.ps1");
             sb.AppendLine($"executablePath={Environment.ProcessPath ?? ""}");
             sb.AppendLine($"programDir={AppPaths.ProgramDir}");
             sb.AppendLine($"runtimeDir={AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)}");
             sb.AppendLine($"languagesFile={languagesPath} exists={File.Exists(languagesPath)}");
-            sb.AppendLine($"updateScript={updateScriptPath} exists={File.Exists(updateScriptPath)}");
+            sb.AppendLine($"displayVersion={AutoUpdateService.DisplayVersion}");
             sb.AppendLine($"machineName={Storage.MachineName}");
             sb.AppendLine($"roamableConfigDir={Storage.RoamableConfigDir}");
             sb.AppendLine($"settings={Storage.SettingsPath} exists={File.Exists(Storage.SettingsPath)}");

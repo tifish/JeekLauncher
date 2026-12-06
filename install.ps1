@@ -30,17 +30,15 @@ Set-StrictMode -Version Latest
 
 $AppName = 'JeekLauncher'
 $ExeName = "$AppName.exe"
-$ReleaseUrl = "https://github.com/tifish/$AppName/releases/latest/download/$AppName.zip"
+$PackageName = "$AppName-win-x64.zip"
+$CnbUrl = "https://cnb.cool/tifish-dev/$AppName/-/releases/download/latest/$PackageName"
+$GitHubUrl = "https://github.com/tifish/$AppName/releases/download/latest/$PackageName"
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\$AppName"
 $UserDataDirs = @('Config', 'Logs', '.dotnet')
 
-# Mirrors, in the same order as JeekTools' GitHubMirrors.GetMirrors.
-function Get-Mirrors([string] $Url) {
-    @(
-        $Url
-        $Url -replace '^https://github\.com/', 'https://ghfast.top/https://github.com/'
-        $Url -replace '^https://github\.com/', 'https://gh-proxy.com/github.com/'
-    )
+# Fixed CNB + GitHub mirrors (matches JeekTools.Update).
+function Get-Mirrors {
+    @($CnbUrl, $GitHubUrl)
 }
 
 # Abandon a mirror that stays below this for a full window, matching AutoUpdater's policy.
@@ -123,7 +121,7 @@ function Invoke-MirrorDownload([string] $Url, [string] $Destination, [bool] $IsL
 }
 
 function Get-ReleaseZip([string] $Destination) {
-    $mirrors = Get-Mirrors $ReleaseUrl
+    $mirrors = Get-Mirrors
     for ($i = 0; $i -lt $mirrors.Count; $i++) {
         $mirror = $mirrors[$i]
         Write-Host "    $mirror"

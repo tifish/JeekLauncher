@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- Dev builds stay at 0.0.0.0 (major 0 = dev build); CI overrides with /p:Version=<commit count>. -->
-    <Version>0.0.0.0</Version>
+    <!-- Dev builds stay at 0.0.0 (major 0 = dev build); CI overrides with -p:Version=<commit count>.0.0. -->
+    <Version>0.0.0</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
@@ -26,7 +26,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="BuildTimeUtc" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))" />
     <ProjectReference Include="..\JeekTools.NET\JeekTools.csproj" />
+    <ProjectReference Include="..\JeekTools.NET\Update\JeekTools.Update.csproj" />
   </ItemGroup>
 
   <!--
