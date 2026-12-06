@@ -123,10 +123,11 @@
       <_McpUnlockOld Include="$(JeekLauncherMcpDir)\JeekLauncherMcp.exe.*.old" />
     </ItemGroup>
     <Delete Files="@(_McpUnlockOld)" TreatErrorsAsWarnings="true" ContinueOnError="true" />
-    <MSBuild
-      Projects="..\Tools\JeekLauncherMcp\JeekLauncherMcp.csproj"
-      Targets="Restore;Publish"
-      Properties="$(_McpPublishProps)" />
+    <PropertyGroup>
+      <_McpAot>false</_McpAot>
+      <_McpAot Condition="'$(PublishAot)' == 'true'">true</_McpAot>
+    </PropertyGroup>
+    <Exec Command="dotnet publish &quot;..\Tools\JeekLauncherMcp\JeekLauncherMcp.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) -p:PublishAot=$(_McpAot) -o &quot;$(JeekLauncherMcpDir)&quot;" />
   </Target>
 
   <ItemGroup>
