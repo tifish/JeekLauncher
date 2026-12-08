@@ -1,62 +1,31 @@
 # JeekLauncher
 
-JeekLauncher 是一个 Windows 应用启动器。按下快捷键，输入几个字母或拼音，就能找到并打开应用。
+简体中文 | [English](README.en.md)
 
-## 特点
+轻量、键盘优先的 **Windows 快速应用启动器**：常驻系统托盘，按下全局热键输入几个字母或中文拼音即可秒速定位并启动应用，越用越顺手。
 
-- 默认按 `Alt+Space` 呼出，程序常驻系统托盘
-- 支持英文名称、英文首字母、中文拼音首字母和全拼搜索
-- 记住常用查询和启动频率
-- 自动发现开始菜单和 Microsoft Store 应用
-- 可添加自定义目录并自动跟踪快捷方式变化
-- 支持中英文、亮色/暗色主题、开机启动和自动更新
+**下载**：[Windows 一键安装脚本 (install.cmd)](https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/install.cmd) | [Windows 桌面版 (zip)](https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/JeekLauncher-win-x64.zip)
 
-## 安装
+## 核心特色
 
-在命令提示符（CMD）中运行：
+### 极速键盘流与中英文智能匹配
+- **一键呼出，用完即隐**：默认 `Alt+Space` 呼出搜索框（可自定义热键），方向键 / `Tab` 选择、`Enter` 启动、`Esc` 或失焦自动隐藏，不抢占任务栏。
+- **拼音与首字母全覆盖**：同时支持应用名、英文首字母、中文拼音首字母与全拼，支持前缀、子串和子序列匹配（如 `vsc`、`bl`、`wangyi`），无需记完整名称。
 
-```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/tifish/JeekLauncher/main/install.ps1 | iex"
-```
+### 越用越懂你的快捷词记忆
+- **自动学习查询映射**：记住你每次“输入词 → 启动应用”的习惯，绑定后的快捷词始终排在首位，同等匹配下按使用频次排序，空输入直接展示最常用应用。
+- **重装不丢习惯**：应用快捷方式临时消失时仍保留映射，重新安装后自动恢复；支持在托盘菜单随时管理快捷词。
 
-如果 GitHub 无法访问，中国大陆可使用镜像：
+### 自动发现与实时监控
+- **全来源统一索引**：自动扫描所有用户/当前用户的开始菜单 `.lnk` / `.url` 与 Microsoft Store（MSIX）应用，自动合并重复条目并过滤不可启动杂项。
+- **自定义目录实时跟踪**：支持添加绿色软件目录，通过文件系统监控自动增量响应增删和重命名，无需手动重建索引。
 
-```cmd
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://ghfast.top/https://raw.githubusercontent.com/tifish/JeekLauncher/main/install.ps1 | iex"
-```
+### 轻量、原生 AOT 与零负担维护
+- **即开即用**：基于 Avalonia + Native AOT 编译，免装 .NET 运行时，安装脚本自动注册当前用户登录任务实现秒速自启（无 HKCU Run 排队延迟，不写卸载注册表）。
+- **可漫游配置与自动更新**：可漫游偏好与本机目录/使用次数分离保存，支持便携模式、中英文、亮色/暗色主题、双源测速自动更新与原生 MCP 诊断接口。
 
-安装程序会创建开始菜单快捷方式、设置当前用户开机启动并运行程序。未安装 .NET 10 运行库时会自动安装。
+## 开发与许可
 
-## 使用
+需要 .NET 10 SDK，运行 `Run.cmd` 启动 Debug 版，需求与机制见 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)。
 
-1. 按 `Alt+Space` 打开搜索框。
-2. 输入名称的一部分、英文首字母或中文拼音，例如 `vsc`、`bl`、`wangyi`。
-3. 用方向键或 `Tab` 选择结果，按 `Enter` 启动。
-4. 按 `Esc` 关闭；点击窗口外也会自动隐藏。
-
-托盘菜单可以重新扫描、管理快捷词、打开设置或退出程序。
-
-## 设置
-
-右键托盘图标，选择「设置」即可修改热键、语言、主题、开机启动、扫描目录、配置位置和更新频率。保存后大多数设置立即生效。
-
-## 卸载
-
-先在设置中取消「开机自动启动」（或在任务计划程序中删除 `JeekLauncher-<用户名>` 任务），然后退出程序，删除安装目录和开始菜单快捷方式。
-
-## 从源码运行
-
-需要 Windows 和 .NET 10 SDK：
-
-```powershell
-git clone --recursive https://github.com/tifish/JeekLauncher.git
-cd JeekLauncher
-.\Run.cmd
-```
-
-项目需求与核心机制说明见 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)。
-
-## 许可
-
-[MIT](LICENSE) © 2026 Tinyfish
-
+许可证：[MIT](LICENSE)
