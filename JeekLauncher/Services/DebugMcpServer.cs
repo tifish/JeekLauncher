@@ -260,6 +260,20 @@ internal static class DebugMcpServer
             }
         }
 
+        if (Application.Current is { } app)
+        {
+            var trayIcons = TrayIcon.GetIcons(app);
+            sb.AppendLine();
+            sb.AppendLine($"TrayIcons ({trayIcons?.Count ?? 0}):");
+            if (trayIcons is not null)
+            {
+                foreach (var tray in trayIcons)
+                {
+                    sb.AppendLine($"- IsVisible={tray.IsVisible} ToolTip=\"{tray.ToolTipText ?? ""}\"");
+                }
+            }
+        }
+
         return sb.ToString();
     }
 

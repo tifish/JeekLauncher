@@ -418,6 +418,9 @@ public partial class App : Application
         _tray.Clicked += (_, _) => Dispatcher.UIThread.Post(ShowLauncher);
 
         BuildTrayMenu();
+
+        // Attach to Application so Avalonia registers the native Win32 tray icon.
+        TrayIcon.SetIcons(this, [_tray]);
     }
 
     /// <summary>(Re)builds the tray menu and tooltip with the current language.</summary>
@@ -829,6 +832,7 @@ public partial class App : Application
         if (_tray is not null)
         {
             _tray.IsVisible = false;
+            TrayIcon.SetIcons(this, null);
             _tray.Dispose();
         }
 
