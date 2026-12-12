@@ -104,7 +104,7 @@
     Renaming the old file first lets Windows replace an image an agent still has running.
   -->
   <Target Name="PublishJeekLauncherMcp" AfterTargets="CreateNestedAppHostAfterBuild;CreateNestedAppHostAfterPublish"
-          Condition="'$(DesignTimeBuild)' != 'true' and ('$(_IsPublishing)' == 'true' or '$(PublishAot)' != 'true')">
+          Condition="'$(PublishMcpSeparately)' != 'true' and '$(DesignTimeBuild)' != 'true' and ('$(_IsPublishing)' == 'true' or '$(PublishAot)' != 'true')">
     <PropertyGroup>
       <_JeekLauncherMcpTargetDir>$(OutDir)</_JeekLauncherMcpTargetDir>
       <_JeekLauncherMcpTargetDir Condition="'$(_IsPublishing)' == 'true' and '$(PublishDir)' != ''">$(PublishDir)</_JeekLauncherMcpTargetDir>
