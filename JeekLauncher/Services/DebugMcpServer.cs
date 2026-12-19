@@ -13,6 +13,7 @@ using JeekLauncher.Models;
 using JeekLauncher.ViewModels;
 using JeekLauncher.Views;
 using JeekTools;
+using JeekTools.Mcp;
 using Microsoft.Extensions.Logging;
 using ZLogger;
 
