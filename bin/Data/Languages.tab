@@ -66,6 +66,7 @@ Updates	Updates	更新
 Version	Version	版本
 DevBuild	development build	开发版本
 CheckUpdateOnStartup	Check for updates on startup	启动时检查更新
+AutoUpdateInBackground	Auto-install updates in background	后台自动更新（无需确认）
 UpdateCheckInterval	Check for updates	检查更新频率
 UpdateIntervalNone	Never	从不
 UpdateInterval6h	Every 6 hours	每 6 小时

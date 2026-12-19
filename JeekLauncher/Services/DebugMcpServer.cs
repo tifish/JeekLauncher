@@ -587,6 +587,7 @@ internal static class DebugMcpServer
             sb.AppendLine($"language={(settings.Language.Length > 0 ? settings.Language : "(follow system)")}");
             sb.AppendLine($"theme={(settings.Theme.Length > 0 ? settings.Theme : "(follow system)")}");
             sb.AppendLine($"checkUpdateOnStartup={settings.CheckUpdateOnStartup}");
+            sb.AppendLine($"autoUpdate={settings.AutoUpdate}");
             sb.AppendLine($"updateCheckIntervalHours={settings.UpdateCheckIntervalHours}");
             sb.AppendLine($"localVersion={AutoUpdateService.GetLocalCommitCount()} "
                           + $"isDevBuild={AutoUpdateService.IsDevBuild}");

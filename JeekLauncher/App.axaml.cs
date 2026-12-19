@@ -695,13 +695,21 @@ public partial class App : Application
 
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                bool install = await MessageDialog.ShowConfirmAsync(
-                    Localizer.Get("AppName"),
-                    string.Format(Localizer.Get("UpdateReady"),
-                        AutoUpdateService.RemoteCommitCount, AutoUpdateService.LocalCommitCount),
-                    Localizer.Get("RestartAndInstall"), Localizer.Get("Later"), _appIcon);
-                if (!install)
-                    return; // package stays staged for the next check
+                if (silent && _settings.AutoUpdate)
+                {
+                    if (_settingsWindow is not null || _quickWordsWindow is not null)
+                        return; // defer while user is editing settings or quick words
+                }
+                else
+                {
+                    bool install = await MessageDialog.ShowConfirmAsync(
+                        Localizer.Get("AppName"),
+                        string.Format(Localizer.Get("UpdateReady"),
+                            AutoUpdateService.RemoteCommitCount, AutoUpdateService.LocalCommitCount),
+                        Localizer.Get("RestartAndInstall"), Localizer.Get("Later"), _appIcon);
+                    if (!install)
+                        return; // package stays staged for the next check
+                }
 
                 // Flush everything before handing the install over: the new exe waits for
                 // this process to exit and then replaces the program directory.

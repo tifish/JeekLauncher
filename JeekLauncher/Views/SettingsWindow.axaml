@@ -75,6 +75,7 @@
             <TextBlock Text="{l:Localize Updates}" FontWeight="Bold" Margin="0,12,0,0" />
             <TextBlock x:Name="VersionText" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <CheckBox x:Name="UpdateStartupCheck" Content="{l:Localize CheckUpdateOnStartup}" />
+            <CheckBox x:Name="AutoUpdateCheck" Content="{l:Localize AutoUpdateInBackground}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="{l:Localize UpdateCheckInterval}" VerticalAlignment="Center" />
                 <ComboBox x:Name="UpdateIntervalBox" Width="180" />

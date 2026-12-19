@@ -185,6 +185,9 @@ public sealed class AppSettings
     /// <summary>Silently check for updates a few seconds after launch.</summary>
     public bool CheckUpdateOnStartup { get; set; } = true;
 
+    /// <summary>Install updates automatically in the background without prompting for confirmation.</summary>
+    public bool AutoUpdate { get; set; } = true;
+
     /// <summary>How often to re-check for updates while running, in hours.
     /// Allowed values: 0 (never), 6, 24 (daily), 168 (weekly).</summary>
     public int UpdateCheckIntervalHours { get; set; } = 24;
@@ -240,6 +243,7 @@ public sealed class AppSettings
         Language = other.Language;
         Theme = other.Theme;
         CheckUpdateOnStartup = other.CheckUpdateOnStartup;
+        AutoUpdate = other.AutoUpdate;
         UpdateCheckIntervalHours = other.UpdateCheckIntervalHours;
     }
 

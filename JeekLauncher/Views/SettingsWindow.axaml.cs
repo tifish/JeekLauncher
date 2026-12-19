@@ -63,6 +63,7 @@ public partial class SettingsWindow : Window
             settings.UpdateCheckIntervalHours switch { 6 => 1, 24 => 2, 168 => 3, _ => 0 },
             (int)location);
         UpdateStartupCheck.IsChecked = settings.CheckUpdateOnStartup;
+        AutoUpdateCheck.IsChecked = settings.AutoUpdate;
         CheckUpdatesButton.Click += (_, _) => _onCheckUpdates?.Invoke();
         HomepageButton.Click += (_, _) => OpenHomepage();
 
@@ -297,6 +298,7 @@ public partial class SettingsWindow : Window
             Language = LanguageBox.SelectedIndex switch { 1 => "en", 2 => "zh", _ => "" },
             Theme = ThemeBox.SelectedIndex switch { 1 => "Light", 2 => "Dark", _ => "" },
             CheckUpdateOnStartup = UpdateStartupCheck.IsChecked == true,
+            AutoUpdate = AutoUpdateCheck.IsChecked == true,
             UpdateCheckIntervalHours = UpdateIntervalBox.SelectedIndex switch { 1 => 6, 2 => 24, 3 => 168, _ => 0 },
         };
 
