@@ -139,7 +139,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageReference Include="ToolGood.Words.Pinyin" Version="3.1.0.4" />
-    <PackageReference Include="Jeek.Avalonia.Localization" Version="12.6.0" />
+    <PackageReference Include="Jeek.Avalonia.Localization" Version="12.7.0" />
   </ItemGroup>
 
 </Project>
