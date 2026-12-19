@@ -131,6 +131,10 @@
   </Target>
 
   <ItemGroup>
+    <AdditionalFiles Include="..\bin\Data\Languages.tab" Link="Data\Languages.tab" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
