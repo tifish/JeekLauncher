@@ -4,7 +4,7 @@
 
 轻量、键盘优先的 **Windows 快速应用启动器**：常驻系统托盘，按下全局热键输入几个字母或中文拼音即可秒速定位并启动应用，越用越顺手。
 
-**下载**：[Windows 一键安装脚本 (install.cmd)](https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/install.cmd) | [Windows 桌面版 (zip)](https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/JeekLauncher-win-x64.zip)
+**下载**：[Windows 一键安装 (install.cmd)](https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/install.cmd) | [Windows 便携版 (zip)](https://cnb.cool/tifish-dev/JeekLauncher/-/releases/download/latest/JeekLauncher-win-x64.zip)
 
 ## 核心特色
 
