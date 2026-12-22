@@ -28,4 +28,4 @@ A fast, keyboard-first **Windows application launcher**: stays quietly in the sy
 
 Requires the .NET 10 SDK. Run `Run.cmd` for Debug builds; see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) for design details.
 
-License: [MIT](LICENSE)
+License: [Apache-2.0](LICENSE)

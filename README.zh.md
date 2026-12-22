@@ -28,4 +28,4 @@
 
 需要 .NET 10 SDK，运行 `Run.cmd` 启动 Debug 版，需求与机制见 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)。
 
-许可证：[MIT](LICENSE)
+许可证：[Apache-2.0](LICENSE)
