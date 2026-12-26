@@ -9,7 +9,7 @@
         Width="640" Height="468"
         CanResize="False"
         WindowDecorations="None"
-        TransparencyLevelHint="AcrylicBlur"
+        TransparencyLevelHint="Transparent"
         Background="Transparent"
         ShowInTaskbar="False"
         Topmost="True"

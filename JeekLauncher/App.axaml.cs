@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,6 +51,7 @@ public partial class App : Application
     private QuickWordsWindow? _quickWordsWindow;
     private bool _initialized;
     private DispatcherTimer? _updateTimer;
+    private DispatcherTimer? _memoryTrimTimer;
     private int _updateInProgress;
     private bool _scanning;
     private bool _rescanPending;
@@ -181,6 +183,7 @@ public partial class App : Application
         }
 
         _window.Hide();
+        ScheduleMemoryTrim();
     }
 
     // ---- Show / hide -------------------------------------------------------
@@ -208,7 +211,33 @@ public partial class App : Application
         Dispatcher.UIThread.Post(() => _window.FocusSearch(), DispatcherPriority.Input);
     }
 
-    private void HideLauncher() => _window.Hide();
+    private void HideLauncher()
+    {
+        _window.Hide();
+        ScheduleMemoryTrim();
+    }
+
+    private void ScheduleMemoryTrim()
+    {
+        _memoryTrimTimer ??= CreateMemoryTrimTimer();
+        _memoryTrimTimer.Stop();
+        _memoryTrimTimer.Start();
+    }
+
+    private DispatcherTimer CreateMemoryTrimTimer()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_window.IsVisible || _settingsWindow is not null || _quickWordsWindow is not null)
+                return;
+
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        };
+        return timer;
+    }
 
     private void PositionWindow()
     {
@@ -486,6 +515,7 @@ public partial class App : Application
                 _settingsWindow = null;
                 ReregisterHotkey();
                 BuildTrayMenu();
+                ScheduleMemoryTrim();
             };
             _settingsWindow.Show();
         }
@@ -507,7 +537,11 @@ public partial class App : Application
         {
             Icon = _appIcon,
         };
-        _quickWordsWindow.Closed += (_, _) => _quickWordsWindow = null;
+        _quickWordsWindow.Closed += (_, _) =>
+        {
+            _quickWordsWindow = null;
+            ScheduleMemoryTrim();
+        };
         _quickWordsWindow.Show();
         _quickWordsWindow.Activate();
     }
